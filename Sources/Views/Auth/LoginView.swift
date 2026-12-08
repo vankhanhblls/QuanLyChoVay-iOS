@@ -8,6 +8,8 @@ struct LoginView: View {
     @State private var showPassword = false
     @State private var showServerConfig = false
     @State private var isLoading = false
+    @State private var isTestingServer = false
+    @State private var serverTestResult: (ok: Bool, msg: String)?
     @State private var errorMsg = ""
 
     var body: some View {
@@ -37,7 +39,7 @@ struct LoginView: View {
 
                     VStack(spacing: 16) {
                         if !errorMsg.isEmpty {
-                            HStack(spacing: 8) {
+                            HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: "exclamationmark.triangle.fill")
                                     .foregroundStyle(.red)
                                 Text(errorMsg)
@@ -88,16 +90,50 @@ struct LoginView: View {
                         }
 
                         DisclosureGroup(isExpanded: $showServerConfig) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                TextField("VD: http://192.168.1.177:5052", text: $serverInput)
+                            VStack(alignment: .leading, spacing: 8) {
+                                TextField("VD: https://tenmien.com hoặc http://192.168.1.177:5052", text: $serverInput)
                                     .textInputAutocapitalization(.never)
                                     .autocorrectionDisabled()
                                     .keyboardType(.URL)
                                     .padding(12)
                                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                                Text("Hỗ trợ cả mạng LAN nội bộ hoặc tên miền HTTPS.")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                                    .onChange(of: serverInput) { _ in
+                                        serverTestResult = nil
+                                    }
+
+                                HStack {
+                                    Text("Chỉ nhập địa chỉ gốc (không cần /login).")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    Button {
+                                        Task { await checkServer() }
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            if isTestingServer {
+                                                ProgressView().controlSize(.mini)
+                                            } else {
+                                                Image(systemName: "antenna.radiowaves.left.and.right")
+                                            }
+                                            Text("Kiểm tra")
+                                        }
+                                        .font(.caption.weight(.semibold))
+                                    }
+                                    .disabled(isTestingServer || serverInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                                }
+
+                                if let res = serverTestResult {
+                                    HStack(alignment: .top, spacing: 6) {
+                                        Image(systemName: res.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                                            .foregroundStyle(res.ok ? .green : .red)
+                                        Text(res.msg)
+                                            .font(.caption2)
+                                            .foregroundStyle(res.ok ? .green : .red)
+                                    }
+                                    .padding(8)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background((res.ok ? Color.green : Color.red).opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                                }
                             }
                             .padding(.top, 8)
                         } label: {
@@ -141,12 +177,22 @@ struct LoginView: View {
         }
     }
 
+    private func checkServer() async {
+        isTestingServer = true
+        defer { isTestingServer = false }
+        let target = serverInput.isEmpty ? auth.serverURL : serverInput
+        let res = await auth.testConnection(server: target)
+        serverTestResult = (res.ok, res.message)
+    }
+
     private func performLogin() async {
         errorMsg = ""
         isLoading = true
         defer { isLoading = false }
+        let target = serverInput.isEmpty ? auth.serverURL : serverInput
         do {
-            try await auth.login(server: serverInput.isEmpty ? auth.serverURL : serverInput, user: username, pass: password)
+            try await auth.login(server: target, user: username, pass: password)
+            serverInput = auth.serverURL
         } catch {
             errorMsg = error.localizedDescription
         }

@@ -33,32 +33,66 @@ struct ContractsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if !errorMsg.isEmpty {
-                    Text(errorMsg).foregroundStyle(.red).font(.footnote)
-                }
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 14) {
+                    if !errorMsg.isEmpty {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(AppTheme.brandRose)
+                            Text(errorMsg)
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(AppTheme.brandRose)
+                            Spacer()
+                        }
+                        .padding(14)
+                        .background(AppTheme.brandRose.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .padding(.horizontal, 16)
+                    }
 
-                if let tong = payload?.tong {
-                    Section {
+                    if let tong = payload?.tong {
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                MetricCard(title: "Dư nợ đang vay", value: Fmt.shortVND(tong.du_no), subtitle: "Lãi hôm nay: \(Fmt.shortVND(tong.lai_hom_nay))", icon: "banknote.fill", tint: .blue)
-                                    .frame(width: 170)
-                                MetricCard(title: "Đang vay", value: "\(tong.dang_vay) HĐ", subtitle: "\(tong.qua_han) quá hạn · \(tong.sap_han) sắp hạn", icon: "doc.text.fill", tint: .orange)
-                                    .frame(width: 165)
-                                MetricCard(title: "Lãi đã thu", value: Fmt.shortVND(tong.lai_thu), subtitle: "Tổng thực thu", icon: "arrow.up.right.circle.fill", tint: .green)
-                                    .frame(width: 155)
-                                MetricCard(title: "Tài sản giữ", value: "\(tong.ts_giu) món", subtitle: Fmt.shortVND(tong.gia_ts), icon: "diamond.fill", tint: .purple)
-                                    .frame(width: 155)
+                            HStack(spacing: 12) {
+                                MetricCard(
+                                    title: "Dư nợ đang vay",
+                                    value: Fmt.shortVND(tong.du_no),
+                                    subtitle: "Lãi hôm nay: \(Fmt.shortVND(tong.lai_hom_nay))",
+                                    icon: "banknote.fill",
+                                    tint: AppTheme.brandBlue
+                                )
+                                .frame(width: 176)
+
+                                MetricCard(
+                                    title: "Đang vay",
+                                    value: "\(tong.dang_vay) HĐ",
+                                    subtitle: "\(tong.qua_han) quá hạn · \(tong.sap_han) sắp hạn",
+                                    icon: "doc.text.fill",
+                                    tint: AppTheme.brandAmber
+                                )
+                                .frame(width: 170)
+
+                                MetricCard(
+                                    title: "Lãi đã thu",
+                                    value: Fmt.shortVND(tong.lai_thu),
+                                    subtitle: "Tổng thực thu",
+                                    icon: "arrow.up.right.circle.fill",
+                                    tint: AppTheme.brandEmerald
+                                )
+                                .frame(width: 162)
+
+                                MetricCard(
+                                    title: "Tài sản giữ",
+                                    value: "\(tong.ts_giu) món",
+                                    subtitle: Fmt.shortVND(tong.gia_ts),
+                                    icon: "diamond.fill",
+                                    tint: .purple
+                                )
+                                .frame(width: 162)
                             }
+                            .padding(.horizontal, 16)
                             .padding(.vertical, 4)
                         }
-                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                        .listRowBackground(Color.clear)
                     }
-                }
 
-                Section {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             FilterChip(title: "Tất cả", selected: filterMode == "ALL") { filterMode = "ALL" }
@@ -68,47 +102,86 @@ struct ContractsView: View {
                             FilterChip(title: "Cầm đồ", selected: filterMode == "CAMDO") { filterMode = "CAMDO" }
                             FilterChip(title: "Đã đóng", selected: filterMode == "DA_TAT_TOAN") { filterMode = "DA_TAT_TOAN" }
                         }
+                        .padding(.horizontal, 16)
                     }
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                    .listRowBackground(Color.clear)
-                }
 
-                Section {
-                    if isLoading && payload == nil {
-                        ProgressView("Đang tải danh sách hợp đồng...")
-                            .frame(maxWidth: .infinity, alignment: .center)
-                    } else if filteredItems.isEmpty {
-                        EmptyStateBox(icon: "doc.text.magnifyingglass", message: "Không có hợp đồng nào phù hợp.")
-                    } else {
-                        ForEach(filteredItems) { hd in
-                            NavigationLink {
-                                ContractDetailView(maHD: hd.ma_hd, onChanged: { Task { await loadData() } })
-                            } label: {
-                                ContractRowView(hd: hd)
+                    VStack(spacing: 12) {
+                        if isLoading && payload == nil {
+                            VStack(spacing: 12) {
+                                ProgressView()
+                                Text("Đang tải danh sách hợp đồng...")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 50)
+                        } else if filteredItems.isEmpty {
+                            EmptyStateBox(icon: "doc.text.magnifyingglass", message: "Không có hợp đồng nào phù hợp.")
+                                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                        .strokeBorder(AppTheme.hairline, lineWidth: 1)
+                                )
+                        } else {
+                            LazyVStack(spacing: 12) {
+                                ForEach(filteredItems) { hd in
+                                    NavigationLink {
+                                        ContractDetailView(maHD: hd.ma_hd, onChanged: { Task { await loadData() } })
+                                    } label: {
+                                        ContractRowView(hd: hd)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
                         }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 18)
                 }
+                .padding(.top, 8)
             }
-            .listStyle(.insetGrouped)
+            .background(AppTheme.groupedBg)
             .searchable(text: $searchText, prompt: "Tìm mã HĐ, khách, CCCD, SĐT...")
             .navigationTitle("Khoản vay")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: 12) {
+                    HStack(spacing: 10) {
                         if auth.hasPermission("hopdong_xoa") {
                             Button {
+                                Haptics.light()
                                 showTrash = true
                             } label: {
-                                Image(systemName: "trash")
+                                ZStack(alignment: .topTrailing) {
+                                    Image(systemName: "trash")
+                                        .font(.subheadline.weight(.semibold))
+                                    if let count = payload?.ds_rac.count, count > 0 {
+                                        Circle()
+                                            .fill(AppTheme.brandRose)
+                                            .frame(width: 8, height: 8)
+                                            .offset(x: 3, y: -3)
+                                    }
+                                }
                             }
                         }
                         if auth.hasPermission("hopdong_tao") {
                             Menu {
-                                Button { showCreateVay = true } label: { Label("Tạo HĐ Vay tiền", systemImage: "banknote") }
-                                Button { showCreateCamDo = true } label: { Label("Tạo HĐ Cầm đồ", systemImage: "diamond") }
+                                Button {
+                                    Haptics.light()
+                                    showCreateVay = true
+                                } label: {
+                                    Label("Tạo HĐ Vay tiền", systemImage: "banknote")
+                                }
+                                Button {
+                                    Haptics.light()
+                                    showCreateCamDo = true
+                                } label: {
+                                    Label("Tạo HĐ Cầm đồ", systemImage: "diamond")
+                                }
                             } label: {
                                 Image(systemName: "plus.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(AppTheme.brandBlue)
                             }
                         }
                     }
@@ -155,46 +228,123 @@ struct ContractsView: View {
 struct ContractRowView: View {
     let hd: ContractSummary
 
+    private var accentColor: Color {
+        if hd.trang_thai != "DANG_VAY" { return AppTheme.brandEmerald }
+        if hd.tk.qua_han > 0 { return AppTheme.brandRose }
+        if hd.tk.sap_han { return AppTheme.brandAmber }
+        return hd.loai_hd == "CAMDO" ? .purple : AppTheme.brandBlue
+    }
+
     var body: some View {
         let st = Fmt.statusLabel(hd.trang_thai)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(hd.ma_hop_dong).font(.subheadline.weight(.bold)).foregroundStyle(.blue)
-                PillBadge(text: hd.loai_hd == "CAMDO" ? "Cầm đồ" : "Vay tiền", color: hd.loai_hd == "CAMDO" ? .orange : .blue)
-                Spacer()
-                PillBadge(text: st.0, color: st.1)
-            }
-            HStack {
-                Text(hd.ho_ten).font(.headline)
-                if let uy = hd.uy_tin {
-                    PillBadge(text: "\(uy.hang) \(uy.diem)", color: Fmt.colorFromBootstrap(uy.mau))
+        HStack(spacing: 0) {
+            RoundedRectangle(cornerRadius: 3)
+                .fill(accentColor)
+                .frame(width: 4)
+                .padding(.vertical, 14)
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 6) {
+                    Text(hd.ma_hop_dong)
+                        .font(.caption.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(AppTheme.brandBlue)
+                    PillBadge(
+                        text: hd.loai_hd == "CAMDO" ? "Cầm đồ" : "Vay tiền",
+                        color: hd.loai_hd == "CAMDO" ? .purple : AppTheme.brandBlue
+                    )
+                    Spacer()
+                    PillBadge(text: st.0, color: st.1)
                 }
-            }
-            if !hd.tai_san_ten.isEmpty {
-                Label(hd.tai_san_ten, systemImage: "shippingbox")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Dư nợ: \(Fmt.vnd(hd.du_no))").font(.subheadline.weight(.bold)).foregroundStyle(.red)
-                    Text("Gói: \(hd.goi_lai)").font(.caption2).foregroundStyle(.secondary)
+
+                HStack(alignment: .center, spacing: 8) {
+                    Text(hd.ho_ten)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    if let uy = hd.uy_tin {
+                        PillBadge(text: "\(uy.hang) \(uy.diem)", color: Fmt.colorFromBootstrap(uy.mau))
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.tertiary)
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    if hd.trang_thai == "DANG_VAY" && !hd.tk.han_tiep.isEmpty {
-                        Text("Kỳ \(hd.tk.ky_tiep_so ?? 0): \(hd.tk.han_tiep)").font(.caption.weight(.semibold))
-                        if let dn = hd.tk.ngay_ky_tiep {
-                            Text(dn < 0 ? "Quá hạn \(-dn) ngày" : (dn == 0 ? "Đến hạn hôm nay" : "Còn \(dn) ngày"))
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(dn <= 0 ? .red : (dn <= 7 ? .orange : .secondary))
+
+                if !hd.tai_san_ten.isEmpty {
+                    HStack(spacing: 6) {
+                        Image(systemName: "shippingbox.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.purple)
+                        Text(hd.tai_san_ten)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(Color.purple.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
+
+                Divider()
+
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Dư nợ gốc")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text(Fmt.vnd(hd.du_no))
+                            .font(.system(.subheadline, design: .rounded).weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(hd.du_no > 0 ? AppTheme.brandRose : AppTheme.brandEmerald)
+                        Text(hd.goi_lai)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 3) {
+                        if hd.trang_thai == "DANG_VAY" && !hd.tk.han_tiep.isEmpty {
+                            Text("Kỳ \(hd.tk.ky_tiep_so ?? 0): \(hd.tk.han_tiep)")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            if let dn = hd.tk.ngay_ky_tiep {
+                                PillBadge(
+                                    text: dn < 0 ? "Quá hạn \(-dn) ngày" : (dn == 0 ? "Hôm nay" : "Còn \(dn) ngày"),
+                                    color: dn <= 0 ? AppTheme.brandRose : (dn <= 7 ? AppTheme.brandAmber : .secondary)
+                                )
+                            }
+                        } else {
+                            Text("Hẹn trả")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            Text(hd.ngay_hen_tra)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
                         }
-                    } else {
-                        Text("Hẹn: \(hd.ngay_hen_tra)").font(.caption).foregroundStyle(.secondary)
                     }
                 }
+
+                if hd.trang_thai == "DANG_VAY" {
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color(.systemGray5))
+                            Capsule().fill(accentColor)
+                                .frame(width: max(6, geo.size.width * CGFloat(min(max(hd.tk.tien_do, 0), 100)) / 100.0))
+                        }
+                    }
+                    .frame(height: 5)
+                }
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 14)
         }
-        .padding(.vertical, 4)
+        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(AppTheme.hairline, lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.035), radius: 10, x: 0, y: 4)
     }
 }
 
@@ -233,7 +383,9 @@ struct CreateContractSheet: View {
         NavigationStack {
             Form {
                 if !errorMsg.isEmpty {
-                    Text(errorMsg).foregroundStyle(.red).font(.footnote)
+                    Text(errorMsg)
+                        .foregroundStyle(AppTheme.brandRose)
+                        .font(.footnote)
                 }
                 Section("Thông tin khoản \(loaiHD == "CAMDO" ? "cầm đồ" : "vay")") {
                     Picker("Khách hàng", selection: $selectedKH) {
@@ -249,21 +401,26 @@ struct CreateContractSheet: View {
                     }
                     TextField("Số tiền vay (VNĐ)", text: $soTienText)
                         .keyboardType(.numberPad)
+                        .font(.headline.monospacedDigit())
                         .onChange(of: soTienText) { v in
                             let f = Fmt.formatInputMoney(v)
                             if f != v { soTienText = f }
                         }
                     HStack {
-                        TextField("Thời hạn", text: $thoiGianVay).keyboardType(.numberPad)
+                        TextField("Thời hạn", text: $thoiGianVay)
+                            .keyboardType(.numberPad)
                         Picker("", selection: $dvVay) {
                             ForEach(units, id: \.0) { Text($0.1).tag($0.0) }
-                        }.labelsHidden()
+                        }
+                        .labelsHidden()
                     }
                     HStack {
-                        TextField("Kỳ đóng lãi", text: $kyDongLai).keyboardType(.numberPad)
+                        TextField("Kỳ đóng lãi", text: $kyDongLai)
+                            .keyboardType(.numberPad)
                         Picker("", selection: $dvKy) {
                             ForEach(units, id: \.0) { Text($0.1).tag($0.0) }
-                        }.labelsHidden()
+                        }
+                        .labelsHidden()
                     }
                     DatePicker("Ngày lập", selection: $ngayLap, displayedComponents: .date)
                     TextField("Phí hồ sơ (VNĐ)", text: $phiHoSoText)
@@ -290,32 +447,66 @@ struct CreateContractSheet: View {
                     }
                 }
 
-                Section {
+                Section("Dự tính lịch đóng lãi") {
                     Button {
+                        Haptics.light()
                         Task { await loadPreview() }
                     } label: {
                         Label("Xem trước lịch đóng lãi dự kiến", systemImage: "calendar.badge.checkmark")
+                            .font(.subheadline.weight(.semibold))
                     }
                     if let p = preview, p.ok {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Ngày hẹn trả: \(p.han ?? "")").font(.subheadline.weight(.semibold))
-                            Text("Tổng lãi dự kiến: \(Fmt.vnd(p.tong_lai ?? 0))").font(.subheadline).foregroundStyle(.green)
-                            Text("Tổng gốc + lãi: \(Fmt.vnd(p.tong_phai_tra ?? 0))").font(.subheadline.weight(.bold)).foregroundStyle(.red)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Ngày hẹn trả")
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text(p.han ?? "")
+                                    .fontWeight(.semibold)
+                            }
+                            HStack {
+                                Text("Tổng lãi dự kiến")
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text(Fmt.vnd(p.tong_lai ?? 0))
+                                    .fontWeight(.bold)
+                                    .monospacedDigit()
+                                    .foregroundStyle(AppTheme.brandEmerald)
+                            }
+                            HStack {
+                                Text("Tổng gốc + lãi")
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text(Fmt.vnd(p.tong_phai_tra ?? 0))
+                                    .fontWeight(.bold)
+                                    .monospacedDigit()
+                                    .foregroundStyle(AppTheme.brandRose)
+                            }
                             if p.vuot_tran == true {
                                 Text("Cảnh báo: Lãi suất ≈ \(String(format: "%.1f", p.lai_nam ?? 0))%/năm vượt trần 20%/năm (Đ.468 BLDS 2015).")
-                                    .font(.caption).foregroundStyle(.red)
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.brandRose)
+                                    .padding(8)
+                                    .background(AppTheme.brandRose.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
                             }
                         }
+                        .font(.subheadline)
                     }
                 }
             }
             .navigationTitle(loaiHD == "CAMDO" ? "Tạo HĐ Cầm đồ" : "Tạo HĐ Vay tiền")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Hủy") { dismiss() }
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Tạo HĐ") { Task { await save() } }
-                        .disabled(isSaving || selectedKH == 0 || soTienText.isEmpty)
+                    Button("Tạo HĐ") {
+                        Haptics.medium()
+                        Task { await save() }
+                    }
+                    .fontWeight(.bold)
+                    .disabled(isSaving || selectedKH == 0 || soTienText.isEmpty)
                 }
             }
             .onAppear {
@@ -337,8 +528,10 @@ struct CreateContractSheet: View {
         ]
         do {
             preview = try await auth.request("/api/mobile/hopdong/xem_truoc_lich", method: "POST", body: body)
+            Haptics.success()
         } catch {
             errorMsg = error.localizedDescription
+            Haptics.error()
         }
     }
 
@@ -374,9 +567,11 @@ struct CreateContractSheet: View {
         }
         do {
             let _: SimpleResponse = try await auth.request("/api/mobile/hopdong", method: "POST", body: body)
+            Haptics.success()
             onSaved()
             dismiss()
         } catch {
+            Haptics.error()
             errorMsg = error.localizedDescription
         }
     }
@@ -393,46 +588,66 @@ struct TrashContractsSheet: View {
         NavigationStack {
             List {
                 if !errorMsg.isEmpty {
-                    Text(errorMsg).foregroundStyle(.red).font(.footnote)
+                    Text(errorMsg)
+                        .foregroundStyle(AppTheme.brandRose)
+                        .font(.footnote)
                 }
                 if items.isEmpty {
                     EmptyStateBox(icon: "trash", message: "Thùng rác đang trống.")
+                        .listRowBackground(Color.clear)
                 } else {
                     ForEach(items) { r in
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                Text(r.ma_hop_dong).font(.headline).foregroundStyle(.blue)
+                                Text(r.ma_hop_dong)
+                                    .font(.headline.weight(.bold))
+                                    .foregroundStyle(AppTheme.brandBlue)
                                 Spacer()
-                                Text(Fmt.vnd(r.so_tien_vay)).font(.subheadline.weight(.bold)).foregroundStyle(.red)
+                                Text(Fmt.vnd(r.so_tien_vay))
+                                    .font(.subheadline.weight(.bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(AppTheme.brandRose)
                             }
-                            Text("\(r.ten_kh) · \(r.so_giao_dich) giao dịch").font(.caption).foregroundStyle(.secondary)
-                            Text("Xóa lúc \(r.ngay_xoa) bởi \(r.nguoi_xoa)").font(.caption2).foregroundStyle(.secondary)
-                            HStack {
+                            Text("\(r.ten_kh) · \(r.so_giao_dich) giao dịch")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text("Xóa lúc \(r.ngay_xoa) bởi \(r.nguoi_xoa)")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            HStack(spacing: 10) {
                                 Button {
+                                    Haptics.medium()
                                     Task { await restore(r.ma_rac) }
                                 } label: {
                                     Label("Khôi phục", systemImage: "arrow.uturn.backward")
+                                        .frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.borderedProminent).tint(.green)
-                                Spacer()
+                                .buttonStyle(.borderedProminent)
+                                .tint(AppTheme.brandEmerald)
+
                                 Button(role: .destructive) {
+                                    Haptics.medium()
                                     Task { await purge(r.ma_rac) }
                                 } label: {
                                     Label("Xóa vĩnh viễn", systemImage: "xmark.bin")
+                                        .frame(maxWidth: .infinity)
                                 }
                                 .buttonStyle(.bordered)
                             }
                             .font(.caption.weight(.semibold))
-                            .padding(.top, 4)
+                            .padding(.top, 2)
                         }
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 6)
                     }
                 }
             }
+            .listStyle(.insetGrouped)
             .navigationTitle("Thùng rác (\(items.count))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Đóng") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Đóng") { dismiss() }
+                }
             }
         }
     }
@@ -440,16 +655,24 @@ struct TrashContractsSheet: View {
     private func restore(_ maRac: Int) async {
         do {
             let _: SimpleResponse = try await auth.request("/api/mobile/hopdong/rac/\(maRac)/restore", method: "POST")
+            Haptics.success()
             onChanged()
             dismiss()
-        } catch { errorMsg = error.localizedDescription }
+        } catch {
+            Haptics.error()
+            errorMsg = error.localizedDescription
+        }
     }
 
     private func purge(_ maRac: Int) async {
         do {
             let _: SimpleResponse = try await auth.request("/api/mobile/hopdong/rac/\(maRac)", method: "DELETE")
+            Haptics.success()
             onChanged()
             dismiss()
-        } catch { errorMsg = error.localizedDescription }
+        } catch {
+            Haptics.error()
+            errorMsg = error.localizedDescription
+        }
     }
 }
